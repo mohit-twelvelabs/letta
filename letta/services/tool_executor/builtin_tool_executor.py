@@ -34,6 +34,7 @@ class LettaBuiltinToolExecutor(ToolExecutor):
             "run_code_with_tools": self.run_code_with_tools,
             "web_search": self.web_search,
             "fetch_webpage": self.fetch_webpage,
+            "understand_video": self.understand_video,
         }
 
         if function_name not in function_map:
@@ -397,3 +398,66 @@ class LettaBuiltinToolExecutor(ToolExecutor):
             raise Exception(f"Error fetching webpage: {str(e)}")
         except Exception as e:
             raise Exception(f"Unexpected error: {str(e)}")
+
+    @trace_method
+    async def understand_video(
+        self,
+        agent_state: "AgentState",
+        video_url: str,
+        prompt: str,
+        max_tokens: int = 2048,
+    ) -> str:
+        """
+        Analyze a video using TwelveLabs' Pegasus video-understanding model.
+
+        Args:
+            video_url: A publicly accessible URL to the video to analyze
+            prompt: The instruction or question describing what to extract from the video
+            max_tokens: Maximum number of tokens in the generated response (512-98304)
+
+        Returns:
+            JSON-encoded string containing the model's analysis of the video
+        """
+        try:
+            from twelvelabs import TwelveLabs
+            from twelvelabs.types.video_context import VideoContext_Url
+        except ImportError:
+            raise ImportError("twelvelabs is not installed in the tool execution environment")
+
+        if not video_url.strip():
+            return json.dumps({"error": "video_url cannot be empty"})
+        if not prompt.strip():
+            return json.dumps({"error": "prompt cannot be empty"})
+
+        # Get the TwelveLabs API key from agent environment or tool settings
+        agent_state_tool_env_vars = agent_state.get_agent_env_vars_as_dict()
+        twelvelabs_api_key = agent_state_tool_env_vars.get("TWELVELABS_API_KEY") or tool_settings.twelvelabs_api_key
+        if not twelvelabs_api_key:
+            raise ValueError("TWELVELABS_API_KEY is not set in environment or on agent_state tool execution environment variables.")
+
+        # Pegasus requires max_tokens between 512 and 98304
+        clamped_max_tokens = min(max(max_tokens, 512), 98304)
+
+        def _sync_analyze():
+            """Synchronous TwelveLabs API call to run in thread pool."""
+            client = TwelveLabs(api_key=twelvelabs_api_key)
+            return client.analyze(
+                model_name="pegasus1.5",
+                video=VideoContext_Url(url=video_url),
+                prompt=prompt,
+                max_tokens=clamped_max_tokens,
+            )
+
+        try:
+            result = await asyncio.to_thread(_sync_analyze)
+            return json.dumps(
+                {
+                    "video_url": video_url,
+                    "analysis": result.data,
+                    "finish_reason": result.finish_reason,
+                },
+                ensure_ascii=False,
+            )
+        except Exception as e:
+            logger.info(f"TwelveLabs video analysis failed for url '{video_url}': {str(e)}")
+            return json.dumps({"video_url": video_url, "error": f"Video analysis failed: {str(e)}"})

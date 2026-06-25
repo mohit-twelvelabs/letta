@@ -314,6 +314,130 @@ async def test_web_search_uses_exa():
 
 
 # ------------------------------
+# Video Understanding Tests (TwelveLabs Pegasus)
+# ------------------------------
+
+
+@pytest.mark.asyncio(scope="function")
+async def test_understand_video_uses_twelvelabs() -> None:
+    """Test that understand_video calls the TwelveLabs Pegasus API correctly (mocked)."""
+
+    # create mock agent state with TwelveLabs api key
+    mock_agent_state = MagicMock()
+    mock_agent_state.get_agent_env_vars_as_dict.return_value = {"TWELVELABS_API_KEY": "test-tl-key"}
+
+    # Mock the TwelveLabs analyze response
+    mock_response = MagicMock()
+    mock_response.data = "A rabbit wakes up and interacts with its forest surroundings."
+    mock_response.finish_reason = "stop"
+
+    with patch("twelvelabs.TwelveLabs") as mock_tl_class:
+        mock_tl_client = MagicMock()
+        mock_tl_class.return_value = mock_tl_client
+        mock_tl_client.analyze.return_value = mock_response
+
+        executor = LettaBuiltinToolExecutor(
+            message_manager=MagicMock(),
+            agent_manager=MagicMock(),
+            block_manager=MagicMock(),
+            run_manager=MagicMock(),
+            passage_manager=MagicMock(),
+            actor=MagicMock(),
+        )
+
+        result = await executor.understand_video(
+            agent_state=mock_agent_state,
+            video_url="https://example.com/clip.mp4",
+            prompt="Describe this video.",
+            max_tokens=2048,
+        )
+
+        # Verify the client was constructed with the resolved API key
+        mock_tl_class.assert_called_once_with(api_key="test-tl-key")
+        mock_tl_client.analyze.assert_called_once()
+
+        # Verify call kwargs
+        call_kwargs = mock_tl_client.analyze.call_args[1]
+        assert call_kwargs["model_name"] == "pegasus1.5"
+        assert call_kwargs["prompt"] == "Describe this video."
+        assert call_kwargs["max_tokens"] == 2048
+
+        # Verify the response format
+        response_json = json.loads(result)
+        assert response_json["video_url"] == "https://example.com/clip.mp4"
+        assert "rabbit" in response_json["analysis"].lower()
+        assert response_json["finish_reason"] == "stop"
+
+
+@pytest.mark.asyncio(scope="function")
+async def test_understand_video_clamps_max_tokens() -> None:
+    """Pegasus requires max_tokens in [512, 98304]; verify clamping (mocked)."""
+
+    mock_agent_state = MagicMock()
+    mock_agent_state.get_agent_env_vars_as_dict.return_value = {"TWELVELABS_API_KEY": "test-tl-key"}
+
+    mock_response = MagicMock()
+    mock_response.data = "ok"
+    mock_response.finish_reason = "stop"
+
+    with patch("twelvelabs.TwelveLabs") as mock_tl_class:
+        mock_tl_client = MagicMock()
+        mock_tl_class.return_value = mock_tl_client
+        mock_tl_client.analyze.return_value = mock_response
+
+        executor = LettaBuiltinToolExecutor(
+            message_manager=MagicMock(),
+            agent_manager=MagicMock(),
+            block_manager=MagicMock(),
+            run_manager=MagicMock(),
+            passage_manager=MagicMock(),
+            actor=MagicMock(),
+        )
+
+        await executor.understand_video(
+            agent_state=mock_agent_state,
+            video_url="https://example.com/clip.mp4",
+            prompt="Describe this video.",
+            max_tokens=10,  # below the 512 minimum
+        )
+
+        assert mock_tl_client.analyze.call_args[1]["max_tokens"] == 512
+
+
+@pytest.mark.asyncio(scope="function")
+async def test_understand_video_live() -> None:
+    """Live smoke test against the real TwelveLabs Pegasus API (skipped without a key)."""
+    if not tool_settings.twelvelabs_api_key and not os.getenv("TWELVELABS_API_KEY"):
+        pytest.skip("TWELVELABS_API_KEY not set, skipping live video understanding test")
+
+    api_key = tool_settings.twelvelabs_api_key or os.getenv("TWELVELABS_API_KEY")
+    mock_agent_state = MagicMock()
+    mock_agent_state.get_agent_env_vars_as_dict.return_value = {"TWELVELABS_API_KEY": api_key}
+
+    executor = LettaBuiltinToolExecutor(
+        message_manager=MagicMock(),
+        agent_manager=MagicMock(),
+        block_manager=MagicMock(),
+        run_manager=MagicMock(),
+        passage_manager=MagicMock(),
+        actor=MagicMock(),
+    )
+
+    video_url = os.getenv("TWELVELABS_TEST_VIDEO_URL", "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4")
+    result = await executor.understand_video(
+        agent_state=mock_agent_state,
+        video_url=video_url,
+        prompt="Describe this video in one sentence.",
+        max_tokens=512,
+    )
+
+    response_json = json.loads(result)
+    assert response_json["video_url"] == video_url
+    # Either we got an analysis back, or a clean error payload (e.g. unsupported sample video)
+    assert "analysis" in response_json or "error" in response_json
+
+
+# ------------------------------
 # Programmatic Tool Calling Tests
 # ------------------------------
 

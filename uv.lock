@@ -2580,6 +2580,7 @@ dependencies = [
     { name = "temporalio" },
     { name = "tqdm" },
     { name = "trafilatura" },
+    { name = "twelvelabs" },
     { name = "ty" },
     { name = "typer" },
 ]
@@ -2772,6 +2773,7 @@ requires-dist = [
     { name = "tqdm", specifier = ">=4.66.1" },
     { name = "trafilatura" },
     { name = "turbopuffer", marker = "extra == 'external-tools'", specifier = ">=0.5.17" },
+    { name = "twelvelabs", specifier = ">=1.2.8" },
     { name = "ty", specifier = ">=0.0.17" },
     { name = "typer", specifier = ">=0.15.2" },
     { name = "uvicorn", marker = "extra == 'desktop'", specifier = "==0.29.0" },
@@ -5885,6 +5887,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/1e/4c/d6423722451f8495c59ac20ae4218b660a7bef7cd93f85a39437cf97c1c4/turbopuffer-0.6.5.tar.gz", hash = "sha256:e577abae139d5f9a43346ee46d0123fe0472749ca565f40f07690318dc37f7a5", size = 138108, upload-time = "2025-08-18T20:58:15.261Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/26/61f236b52fd5e9161e21e1074c8133c9402945f4cf13612d9f9792ea0b0f/turbopuffer-0.6.5-py3-none-any.whl", hash = "sha256:d0c2261fcce5fa0ae9d82b103c3cf5d90cb2da263b76a41d8f121714f60a4e5c", size = 104879, upload-time = "2025-08-18T20:58:14.171Z" },
+]
+
+[[package]]
+name = "twelvelabs"
+version = "1.2.8"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-core" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5f/24/2604563f5a528bf5f12f9bbb7e3102e91c0e4f9bfd7aeb9963dced3a0b0f/twelvelabs-1.2.8.tar.gz", hash = "sha256:bb0846cc839845c800de8061bb7b99212a472e24bf20770d569f6f620b845e3c", size = 178449, upload-time = "2026-06-18T06:38:48.135Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4e/a6/6380129c65222bb2497cbef27334a496a1a31f4f38973fac46b62b9224fc/twelvelabs-1.2.8-py3-none-any.whl", hash = "sha256:c0487dd892b03728ac2afe3e4ebd4ea5e30ff404b61896667eb5a39264db282b", size = 372073, upload-time = "2026-06-18T06:38:46.747Z" },
 ]
 
 [[package]]

@@ -76,3 +76,30 @@ async def fetch_webpage(url: str) -> str:
         String containing the webpage content in markdown/text format
     """
     raise NotImplementedError("This is only available on the latest agent architecture. Please contact the Letta team.")
+
+
+async def understand_video(
+    video_url: str,
+    prompt: str,
+    max_tokens: int = 2048,
+) -> str:
+    """
+    Analyze the contents of a video using TwelveLabs' Pegasus video-understanding model.
+
+    Use this to answer questions about a video, summarize it, or extract structured
+    information from what happens on screen and in the audio. The model watches the
+    full video (visuals, on-screen text, and speech) and responds to your prompt.
+
+    Examples:
+    understand_video("https://example.com/clip.mp4", "Summarize what happens in this video.")
+    understand_video("https://example.com/clip.mp4", "List every product shown and the timestamp it appears.")
+
+    Args:
+        video_url (str): A publicly accessible URL to the video to analyze (e.g. an mp4 link).
+        prompt (str): The instruction or question describing what to extract from the video.
+        max_tokens (int, optional): Maximum number of tokens in the generated response (512-98304). Defaults to 2048.
+
+    Returns:
+        str: A JSON-encoded string containing the model's analysis of the video.
+    """
+    raise NotImplementedError("This is only available on the latest agent architecture. Please contact the Letta team.")

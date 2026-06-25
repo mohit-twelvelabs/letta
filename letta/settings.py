@@ -31,6 +31,11 @@ class ToolSettings(BaseSettings):
     tavily_api_key: str | None = Field(default=None, description="API key for using Tavily as a search provider.")
     exa_api_key: str | None = Field(default=None, description="API key for using Exa as a search provider.")
 
+    # Video Understanding
+    twelvelabs_api_key: str | None = Field(
+        default=None, description="API key for using TwelveLabs (Pegasus) as a video-understanding provider."
+    )
+
     # Local Sandbox configurations
     tool_exec_dir: Optional[str] = None
     tool_sandbox_timeout: float = 180
